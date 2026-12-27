@@ -1,0 +1,8 @@
+.env
+.venv/
+demo.db
+__pycache__/
+*.py[cod]
+build/
+.dart_tool/
+app/build/

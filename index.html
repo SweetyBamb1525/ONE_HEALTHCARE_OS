@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>ONE HEALTHCARE OS (DEMO)</title>
+<style>body{font:16px system-ui;max-width:640px;margin:auto;padding:16px}input,button{padding:8px;margin:4px}</style>
+<h2>ONE HEALTHCARE OS — DEMO</h2>
+<div><input id="e" value="reception@a.demo"><input id="p" type="password" placeholder="password"><button onclick="signin()">Sign in</button></div>
+<div><input id="n" placeholder="patient name"><input id="ph" placeholder="phone"><button onclick="add()">Register</button></div>
+<p id="m"></p><h3>Book appointment</h3><div><input id="ap" type="number" placeholder="patient number"><select id="ad"></select><input id="as" type="datetime-local" step="900"><button onclick="book()">Book</button></div><h3>Appointments</h3><div id="al"></div><h3>Patients</h3><div id="pl"></div><h3>Beds</h3><div id="bl"></div>
+<script>
+let t="";
+async function api(path,body){
+ const r=await fetch(path,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+t},body:body&&JSON.stringify(body)});
+ const d=await r.json();m.textContent=d.error||"";if(!r.ok)throw d;return d}
+async function signin(){t="";pl.textContent=bl.textContent=al.textContent=ad.textContent="";t=(await api("/login",{email:e.value,password:p.value})).token;load()}
+async function add(){await api("/patients",{name:n.value,phone:ph.value});load()}
+function row(box,label,btn,fn){const d=document.createElement("div");d.textContent=label+" ";
+ if(btn){const b=document.createElement("button");b.textContent=btn;b.onclick=fn;d.append(b)}box.append(d)}
+async function book(){await api("/appointments",{patient_id:Number(ap.value),doctor_id:Number(ad.value),slot:document.getElementById("as").value});load()}
+async function load(){
+ const ds=await api("/doctors");ad.textContent="";ds.forEach(d=>ad.add(new Option(d.email,d.id)));
+ const as_=await api("/appointments");al.textContent="";
+ as_.forEach(a=>row(al,`${a.slot} ${a.patient} ${a.doctor} ${a.status}`,a.status==="booked"?"Cancel":"",async()=>{await api("/appointments/cancel",{id:a.id});load()}));
+ const ps=await api("/patients"),bs=await api("/beds");pl.textContent=bl.textContent="";
+ ps.forEach(x=>row(pl,`#${x.id} ${x.name} ${x.phone}`));
+ bs.forEach(b=>row(bl,`${b.label}: ${b.patient_id?"patient #"+b.patient_id:"available"}`,
+  b.patient_id?"Release":"Assign",async()=>{
+   const id=b.patient_id?null:Number(prompt("Patient number"));
+   await api(b.patient_id?"/beds/release":"/beds/assign",{bed_id:b.id,patient_id:id});load()}))}
+</script>
